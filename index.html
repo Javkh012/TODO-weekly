@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Weekly Todo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>
+<text y='0.9em' font-size='90'>🗓️</text>
+</svg>">
+
+<style>
+  * {
+    box-sizing: border-box;
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 20px;
+    color: #fff;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 1200px;
+  }
+
+  h1 {
+    text-align: center;
+    margin-bottom: 20px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  .days {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 18px;
+  }
+
+  .day {
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(14px);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .day:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  .day h2 {
+    text-align: center;
+    margin: 6px 0 12px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .input-box {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .input-box input {
+    flex: 1;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: none;
+    outline: none;
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    font-size: 14px;
+  }
+
+  .input-box input::placeholder {
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  .input-box button {
+    width: 42px;
+    height: 40px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+    color: #000;
+    font-size: 20px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  ul {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+  }
+
+  li {
+    background: rgba(0, 0, 0, 0.35);
+    padding: 8px 10px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    animation: fade 0.2s ease;
+  }
+
+  li span {
+    flex: 1;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  li button {
+    border: none;
+    background: transparent;
+    color: #f87171;
+    cursor: pointer;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 480px) {
+    h1 {
+      font-size: 20px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <h1>🗓 Weekly Todo List</h1>
+  <div class="days" id="days"></div>
+</div>
+
+<script>
+  const week = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+  const daysDiv = document.getElementById("days");
+
+  week.forEach(day => {
+    daysDiv.innerHTML += `
+      <div class="day">
+        <h2>${day}</h2>
+        <div class="input-box">
+          <input id="${day}-input" placeholder="New task..."
+                 onkeydown="handleKey(event,'${day}')">
+          <button onclick="addTask('${day}')">+</button>
+        </div>
+        <ul id="${day}-list"></ul>
+      </div>
+    `;
+  });
+
+  function getTasks(day) {
+    return JSON.parse(localStorage.getItem(day)) || [];
+  }
+
+  function saveTasks(day, tasks) {
+    localStorage.setItem(day, JSON.stringify(tasks));
+  }
+
+  function render(day) {
+    const list = document.getElementById(day + "-list");
+    list.innerHTML = "";
+    getTasks(day).forEach((task, i) => {
+      list.innerHTML += `
+        <li>
+          <span>${task}</span>
+          <button onclick="removeTask('${day}',${i})">✖</button>
+        </li>
+      `;
+    });
+  }
+
+  function addTask(day) {
+    const input = document.getElementById(day + "-input");
+    if (input.value.trim() === "") return;
+    const tasks = getTasks(day);
+    tasks.push(input.value);
+    saveTasks(day, tasks);
+    input.value = "";
+    render(day);
+  }
+
+  function removeTask(day, index) {
+    const tasks = getTasks(day);
+    tasks.splice(index, 1);
+    saveTasks(day, tasks);
+    render(day);
+  }
+
+  function handleKey(e, day) {
+    const input = document.getElementById(day + "-input");
+
+    if (e.key === "Enter") {
+      addTask(day);
+    }
+
+    if (e.key === "Backspace" && input.value === "") {
+      const tasks = getTasks(day);
+      if (tasks.length) {
+        tasks.pop();
+        saveTasks(day, tasks);
+        render(day);
+      }
+    }
+  }
+
+  week.forEach(render);
+</script>
+
+</body>
+</html>
